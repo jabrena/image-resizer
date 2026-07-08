@@ -15,7 +15,7 @@ jobs:
           distribution: 'graalvm' # See 'Supported distributions' for available options
           java-version: '25'
       - name: Maven build
-        run: ./mvnw --batch-mode --no-transfer-progress package --file pom.xml
+        run: ./mvnw --batch-mode --no-transfer-progress clean package --file pom.xml
 
       - name: Get Maven project version
         id: get_version
@@ -26,4 +26,4 @@ jobs:
         with:
           name: image-resizer-${{ steps.get_version.outputs.VERSION }}.jar
           path: |
-            ./target/image-resizer-${{ steps.get_version.outputs.VERSION }}-all.jar
+            ./target/image-resizer-${{ steps.get_version.outputs.VERSION }}.jar

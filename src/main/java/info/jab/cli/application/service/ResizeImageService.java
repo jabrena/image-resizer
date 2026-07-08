@@ -6,6 +6,7 @@ import info.jab.cli.application.port.out.ImageReaderPort;
 import info.jab.cli.application.port.out.ImageScalerPort;
 import info.jab.cli.application.port.out.ImageWriterPort;
 import info.jab.cli.domain.ImageFormat;
+import info.jab.cli.domain.ImageSize;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,7 +30,8 @@ public final class ResizeImageService implements ResizeImageUseCase {
 
         ImageFormat outputFormat = ImageFormat.from(command.output());
         BufferedImage source = imageReader.read(command.input());
-        BufferedImage resized = imageScaler.resize(source, command.targetSize(), outputFormat);
+        ImageSize targetSize = command.targetSize(new ImageSize(source.getWidth(), source.getHeight()));
+        BufferedImage resized = imageScaler.resize(source, targetSize, outputFormat);
         imageWriter.write(resized, command.output(), outputFormat, command.jpegQuality());
         return command.output();
     }

@@ -1,9 +1,9 @@
 package info.jab.cli;
 
-import info.jab.cli.adapter.in.picocli.PicocliImageResizerAdapter;
-import info.jab.cli.adapter.out.imageio.AwtImageScaler;
-import info.jab.cli.adapter.out.imageio.ImageIoImageReader;
-import info.jab.cli.adapter.out.imageio.ImageIoImageWriter;
+import info.jab.cli.adapter.in.cli.PicocliImageResizerAdapter;
+import info.jab.cli.adapter.out.fs.AwtImageScaler;
+import info.jab.cli.adapter.out.fs.ImageIoImageReader;
+import info.jab.cli.adapter.out.fs.ImageIoImageWriter;
 import info.jab.cli.application.port.in.ResizeImageUseCase;
 import info.jab.cli.application.service.ResizeImageService;
 

@@ -1,4 +1,4 @@
-package info.jab.cli.adapter.out.imageio;
+package info.jab.cli.adapter.out.fs;
 
 import info.jab.cli.application.port.out.ImageWriterPort;
 import info.jab.cli.domain.ImageFormat;

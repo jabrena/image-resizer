@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import info.jab.cli.adapter.out.imageio.AwtImageScaler;
-import info.jab.cli.adapter.out.imageio.ImageIoImageReader;
-import info.jab.cli.adapter.out.imageio.ImageIoImageWriter;
+import info.jab.cli.adapter.out.fs.AwtImageScaler;
+import info.jab.cli.adapter.out.fs.ImageIoImageReader;
+import info.jab.cli.adapter.out.fs.ImageIoImageWriter;
 import info.jab.cli.application.port.in.ResizeImageCommand;
 import info.jab.cli.domain.ImageFormat;
 import java.awt.image.BufferedImage;
@@ -27,11 +27,11 @@ class ResizeImageServiceTest {
 
     @ParameterizedTest
     @CsvSource({
-        "the-first-pr.png,resized.png",
-        "hexagonal-architecture-explained.jpg,resized.jpg",
-        "menos-software-mas-impacto.jpg,resized.jpeg"
+        "the-first-pr.png,resized.png,153",
+        "hexagonal-architecture-explained.jpg,resized.jpg,371",
+        "menos-software-mas-impacto.jpg,resized.jpeg,360"
     })
-    void resizesPngAndJpegImages(String resourceName, String outputName) throws Exception {
+    void resizesPngAndJpegImages(String resourceName, String outputName, int expectedHeight) throws Exception {
         Path output = tempDir.resolve("nested").resolve(outputName);
         ResizeImageService service = new ResizeImageService(
             new ImageIoImageReader(),
@@ -39,12 +39,46 @@ class ResizeImageServiceTest {
             new ImageIoImageWriter()
         );
 
-        service.resize(ResizeImageCommand.withDefaultQuality(resourcePath(resourceName), output, 240, 160));
+        service.resize(ResizeImageCommand.withDefaultQuality(resourcePath(resourceName), output, 240, null));
 
         assertTrue(Files.exists(output));
         BufferedImage resized = ImageIO.read(output.toFile());
         assertEquals(240, resized.getWidth());
-        assertEquals(160, resized.getHeight());
+        assertEquals(expectedHeight, resized.getHeight());
+    }
+
+    @Test
+    void calculatesHeightFromWidthWhenHeightIsOmitted() throws Exception {
+        Path output = tempDir.resolve("the-first-pr-v2.png");
+        ResizeImageService service = new ResizeImageService(
+            new ImageIoImageReader(),
+            new AwtImageScaler(),
+            new ImageIoImageWriter()
+        );
+
+        service.resize(ResizeImageCommand.withDefaultQuality(resourcePath("the-first-pr.png"), output, 600, null));
+
+        assertTrue(Files.exists(output));
+        BufferedImage resized = ImageIO.read(output.toFile());
+        assertEquals(600, resized.getWidth());
+        assertEquals(383, resized.getHeight());
+    }
+
+    @Test
+    void calculatesWidthFromHeightWhenWidthIsOmitted() throws Exception {
+        Path output = tempDir.resolve("the-first-pr-v2.png");
+        ResizeImageService service = new ResizeImageService(
+            new ImageIoImageReader(),
+            new AwtImageScaler(),
+            new ImageIoImageWriter()
+        );
+
+        service.resize(ResizeImageCommand.withDefaultQuality(resourcePath("the-first-pr.png"), output, null, 300));
+
+        assertTrue(Files.exists(output));
+        BufferedImage resized = ImageIO.read(output.toFile());
+        assertEquals(470, resized.getWidth());
+        assertEquals(300, resized.getHeight());
     }
 
     @Test
@@ -59,7 +93,7 @@ class ResizeImageServiceTest {
 
         IllegalArgumentException exception = assertThrows(
             IllegalArgumentException.class,
-            () -> service.resize(ResizeImageCommand.withDefaultQuality(input, output, 100, 100))
+            () -> service.resize(ResizeImageCommand.withDefaultQuality(input, output, 100, null))
         );
 
         assertTrue(exception.getMessage().contains("Only .png, .jpg, and .jpeg"));
@@ -70,8 +104,10 @@ class ResizeImageServiceTest {
         Path input = resourcePath("the-first-pr.png");
         Path output = tempDir.resolve("resized.png");
 
-        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.withDefaultQuality(input, output, 0, 100));
-        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.withDefaultQuality(input, output, 100, -1));
+        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.withDefaultQuality(input, output, 0, null));
+        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.withDefaultQuality(input, output, null, -1));
+        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.withDefaultQuality(input, output, null, null));
+        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.withDefaultQuality(input, output, 100, 100));
     }
 
     @Test
@@ -79,8 +115,8 @@ class ResizeImageServiceTest {
         Path input = resourcePath("hexagonal-architecture-explained.jpg");
         Path output = tempDir.resolve("resized.jpg");
 
-        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.of(input, output, 100, 100, -0.1f));
-        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.of(input, output, 100, 100, 1.1f));
+        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.of(input, output, 100, null, -0.1f));
+        assertThrows(IllegalArgumentException.class, () -> ResizeImageCommand.of(input, output, 100, null, 1.1f));
     }
 
     @Test
